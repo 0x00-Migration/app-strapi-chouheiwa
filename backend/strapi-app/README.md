@@ -10,7 +10,7 @@ icons and other non-Strapi-5 packages keep their upstream versions.
 
 ## Run with Node.js
 
-Use Node.js 22–26 and npm. From this directory:
+Use the verified Node.js 24.21.0 and npm 11.19.0 toolchain (engines allow Node.js 22–26). From this directory:
 
 ```sh
 npm ci

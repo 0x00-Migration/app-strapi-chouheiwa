@@ -23,7 +23,7 @@
 
 ## 构建与运行
 
-需要 Linux 上可用的 acdev 0.1.3、Bun 1.4 或更新版本（本项目声明 `bun@1.4.5`），以及满足后端 engines 的 Node.js 22–26 和 npm；原生 better-sqlite3 构建还需平台对应的编译工具。acdev 应位于 PATH。在本仓库根执行：
+需要 Linux 上可用的 acdev 0.1.3、Bun 1.4 或更新版本（本项目声明 `bun@1.4.5`），以及 Node.js 24.21.0、npm 11.19.0（后端 engines 允许 Node.js 22–26，但交付锁文件以此工具链验证）；原生 better-sqlite3 构建还需平台对应的编译工具。acdev 应位于 PATH。在本仓库根执行：
 
 ```sh
 git submodule update --init --recursive
@@ -38,7 +38,7 @@ acdev dev .acde
 
 最终包位于 `.acde/`，既有构建约 **815 MB**，大小随依赖和产物变化。`bun run dev` 会先完整构建再启动；已有包可直接执行上述 `acdev dev .acde`。不要将 `.acde/`、node_modules、密钥或数据库提交到源码仓库。
 
-[CI](.github/workflows/check.yml) 保留原有 acdev 0.1.3、Bun setup 配置和固定 action SHA，顺序执行上述 npm 安装、Bun 锁文件安装、check 和完整 build，并上传 `.acde/` 到该次运行的 Artifacts。现有 setup-bun 未额外固定 bun-version；本次不改变它的版本选择行为。
+[CI](.github/workflows/check.yml) 固定 Node.js 24.21.0 与 npm 11.19.0，以匹配本地锁文件解析行为；runner 默认工具链曾把可选 date-fns peer 判为锁文件缺项，因此不依赖 runner 的默认 npm。CI 保留原有 acdev 0.1.3、Bun setup 配置和固定 action SHA，顺序执行上述 npm 安装、Bun 锁文件安装、check 和完整 build，并上传 `.acde/` 到该次运行的 Artifacts。现有 setup-bun 未额外固定 bun-version；本次不改变它的版本选择行为。
 
 ## 服务
 
