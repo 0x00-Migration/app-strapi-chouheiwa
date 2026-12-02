@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run build && acdev dev .acde",
-    "build": "node src/prepare-package.js && acdev build && node src/stage-backend.js",
+    "dev": "bun run build && node src/dev.js",
+    "start": "node src/dev.js",
+    "ui": "node src/drive.js",
+    "build": "node src/prepare-package.js && bun src/build-package.js && acdev check .acde",
     "prepare:backend": "node src/prepare-package.js",
     "check": "acdev check"
   },
   "devDependencies": {
-    "@acde/api": "https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz"
+    "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.3/acde-api-2.0.3.tar.gz"
   },
   "packageManager": "bun@1.4.5"
 }

@@ -17,30 +17,36 @@
 | 可写项目根和数据目录 | 让模型编辑、上传、数据库与密钥写入 ACDE_APP_DATA；见 [02](patches/02-writable-project.md) |
 | cluster / socket | 保留 Strapi 模型重载，避免共享监听句柄阻塞 worker 替换；见 [03](patches/03-cluster-socket.md) |
 | Admin 入口与 window.event | 处理根路径重定向、React 事件赋值和包内静态资源；见 [04](patches/04-admin-entry.md) |
-| backend.files staging | 补齐 acdev 0.1.3 的随包文件复制；见 [05](patches/05-backend-files.md) |
+| 运行时语义驱动 | 通过官方私有调试协议提供 snapshot / query / act / choose；见 [06](patches/06-runtime-driver.md) |
+| backend.files staging | 生成 acdev 2.0.3 官方运行时包，复制后端资源；见 [05](patches/05-backend-files.md) |
 
 [patches/](patches/README.md) 按主题提供实现位置、原因和验证边界。没有直接修改上游 Strapi / Knex JS，也没有需要应用到上游源码的 diff；实际适配在 `src/`、`compat/` 和项目配置中。打包时只调整生成的 Admin HTML、资源与驱动链接，不制作无意义源码补丁。
 
 ## 构建与运行
 
-需要 Linux 上可用的 acdev 0.1.3、Bun 1.4 或更新版本（本项目声明 `bun@1.4.5`），以及 Node.js 24.21.0、npm 11.19.0（后端 engines 允许 Node.js 22–26，但交付锁文件以此工具链验证）；原生 better-sqlite3 构建还需平台对应的编译工具。acdev 应位于 PATH。在本仓库根执行：
+需要 Linux 上的官方 acdev **2.0.3**、Bun **1.4.5**、Node.js **24.21.0** 与 npm **11.19.0**；原生 better-sqlite3 构建还需平台编译工具。安装器验证每份归档的官方 SHA256SUMS，无需 sudo：
 
 ```sh
+curl -fsSL https://dl.0x00.community/agentcomputer/acdev/install.sh -o /tmp/install-acdev.sh
+sh /tmp/install-acdev.sh --version 2.0.3
+export PATH="$HOME/.acdev/bin:$PATH"
+acdev --version
+acdev runtime doctor
 git submodule update --init --recursive
 npm ci --prefix backend/strapi-app
 bun install --frozen-lockfile
 bun run check
 bun run build
-acdev dev .acde
+acdev runtime app .acde
 ```
 
-`bun run build` 依次执行 `node src/prepare-package.js`、`acdev build`、`node src/stage-backend.js`。第一步构建 Admin，并在隔离临时项目中生成官方 Documentation 规范和 Swagger 页面；最后一步复制 `backend.files` 声明的文件、替换包内 SQLite 驱动并准备 Admin 静态资源。**acdev 0.1.3 原生忽略 backend.files 的文件复制，src/stage-backend.js 是必要步骤**；仅运行 `acdev build` 不能得到完整交付包。
+2.0.3 的原生 CLI 只打包静态应用，但同版运行时支持 manifest 中的应用后端。`bun run build` 构建 Admin、在隔离临时项目中生成官方 Documentation 与 Swagger，再通过 [src/build-package.js](src/build-package.js) 使用 Bun 打包后端、生成官方 manifest、执行 backend.files staging，最后运行 `acdev check .acde`。直接执行 `acdev build` 会拒绝 backend 配置，必须使用项目构建命令。详见 [05](patches/05-backend-files.md)。
 
-最终包位于 `.acde/`，既有构建约 **815 MB**，大小随依赖和产物变化。`bun run dev` 会先完整构建再启动；已有包可直接执行上述 `acdev dev .acde`。不要将 `.acde/`、node_modules、密钥或数据库提交到源码仓库。
+后端 preload 从固定 v2.0.3 提交的[官方原始文件](vendor/acdev-2.0.3/README.md)重新构建，保留其 AGPL-3.0-only 许可证；没有混用旧版 CLI、运行时或生成文件。最终包位于 `.acde/`，不要提交它、node_modules、密钥或数据库。运行时从 PATH 找到 Bun；本机及 CI 使用固定的 1.4.5。
 
-[CI](.github/workflows/check.yml) 固定 Bun 1.4.5、Node.js 24.21.0 与 npm 11.19.0，以匹配本地验证的工具链；runner 默认 npm 曾把可选 date-fns peer 判为锁文件缺项。CI 保留 acdev 0.1.3 和固定 action SHA，直接下载官方 0.1.3 发布包并验证固定的 SHA-256，再按该版目录结构安装，避免通用安装脚本更新后与旧版运行时文件名不兼容。随后顺序执行上述 npm 安装、Bun 锁文件安装、check 和完整 build，并上传 `.acde/` 到该次运行的 Artifacts。
+开发与语义验收使用 `bun run start`（启动现有包）或 `bun run dev`（先构建）。另一个终端执行 `bun run ui snapshot`、`bun run ui query`、`bun run ui act`、`bun run ui choose`，结束用 `bun run ui quit`。它们连接官方运行时的 ACDE_DEV 私有 socket，补齐 CLI 封装缺口；协议、ref 和标准输入用法见 [06](patches/06-runtime-driver.md)。官方 `acdev doctor` 未实现，诊断入口为 `acdev runtime doctor`。
 
-已通过的[公开 CI 运行](https://github.com/0x00-Migration/app-strapi-chouheiwa/actions/runs/46924452746)及其[构建产物 Artifact](https://github.com/0x00-Migration/app-strapi-chouheiwa/actions/runs/46924452746/artifacts/15629238261)可供查看。Artifact 仅包含构建产物，不包含验收截图或本机验收记录；下载可能需要登录 GitHub。
+[CI](.github/workflows/check.yml) 固定上述工具链及 action SHA，通过官方安装脚本安装 2.0.3 并验证发布归档 SHA-256，执行 npm ci、Bun frozen install、check、完整 build，最后上传 `.acde/`。SDK 使用官方 2.0.3 tarball 和 Bun 锁文件；CLI 仍会提示建议使用本地 `.acde-sdk`，这是路径形式提示，版本匹配且 check 通过。
 
 ## 服务
 
@@ -52,7 +58,7 @@ acdev dev .acde
 
 ## 核心功能怎么验
 
-以下是 2026-12-03 最终包真实 UI 验收的复现步骤，使用全新的隔离应用数据，避免在已有内容库中混入测试模型。已完成 npm ci、bun run check、bun run build，并在全新 XDG_DATA_HOME / ACDE_STORAGE 下执行 acdev headless 验收，五项均为 PASS。
+以下是 2026-12-03 最终包真实 UI 验收的复现步骤，使用全新的隔离应用数据，避免在已有内容库中混入测试模型。已完成 npm ci、bun run check、bun run build，并在全新 XDG_DATA_HOME / ACDE_STORAGE 下执行官方 2.0.3 运行时与项目语义协议客户端验收，五项均为 PASS。
 
 1. **首次管理员注册**：启动包，在首次注册页填写管理员信息并提交 → 进入已登录的 Strapi Home。
 2. **内容模型创建**：进入 Content-Type Builder，新建集合类型 `migrationcheck`，依次添加 `title`（Text）、`body`（Rich Text / Markdown）、`cover`（Single media），保存 → 模型出现，真实 cluster reload 后页面恢复且三字段保留。
@@ -70,11 +76,11 @@ acdev dev .acde
 
 ## 总管
 
-**总管能操作（UI 验收）**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用 inspect / act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
+**总管能操作（UI 验收）**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用运行时 snapshot（inspect）/ act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
 
 本迁移的入口脚本解决 window.event、路由、侧栏布局与对话框标签问题；其余名字和角色主要由上游 Admin 提供。
 
-**总管能调用（下一版本计划）**：当前 acdev 0.1.3 没有 `action` 命令；本包没有声明 actions 或注册 action handlers，也未验收自然语言接口调用。待后续版本提供接口后，计划覆盖查询已发布内容、创建草稿、发布指定记录三项，并实现参数校验、权限与必要审批，再独立验收。目前不提供可执行的 `acdev action` 示例，不将 UI 操作等同于接口调用。
+**总管能调用**：官方 2.0.3 的 `acdev action` 命令未实现。运行时调试协议存在 action 能力，但本包没有声明或注册 actions handlers，本任务只验证 UI，不将协议存在等同于产品 action 功能完成。
 
 ## AI 工具
 

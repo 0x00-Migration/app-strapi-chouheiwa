@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ACDEV_VERSION: 0.1.3
+  ACDEV_VERSION: 2.0.3
 
 jobs:
   check:
@@ -32,32 +32,14 @@ jobs:
           package-manager-cache: false
       - name: Match the verified npm lockfile resolver
         run: npm install --global npm@11.19.0
-      - name: Install verified acdev 0.1.3 release archives
+      - name: Install official acdev 2.0.3 with SHA-256 verification
         run: |
           set -euo pipefail
-          test "$ACDEV_VERSION" = '0.1.3'
-          test "$(uname -sm)" = 'Linux x86_64'
-          install_root=$(mktemp -d "$RUNNER_TEMP/acdev-0.1.3.XXXXXX")
-          mkdir -p "$install_root/downloads" "$install_root/libexec"
-          cd "$install_root/downloads"
-          for archive in acdev-0.1.3.tar.gz acdevrt-x86_64-unknown-linux-gnu.tar.zst acdev-guest-0.1.3.tar.gz acdevtools-x86_64-unknown-linux-gnu.tar.zst; do
-            curl -fsSL --retry 3 "https://pkgs.dopame.ai/acdev/0.1.3/$archive" -o "$archive"
-          done
-          # Pinned from the official 0.1.3/SHA256SUMS; verify before extracting.
-          printf '%s\n' \
-            'f821f72e41a969c69b6e9db0e1d9561de06a2d09f2882eef3da1d710738ad24b  acdev-0.1.3.tar.gz' \
-            'ba3323e4f8f31115d72b3fa0e4e0ddb55f136a933bc122e049214b8b297956ec  acdevrt-x86_64-unknown-linux-gnu.tar.zst' \
-            '686e6e067da3764aa3b7be8fa43987c7be7d24c4ef8f8922a60ba13387089b45  acdev-guest-0.1.3.tar.gz' \
-            '9363ddd6f981e0a236d533a480b5b4bd3f537abdb4071cb7ecab0fcf06c2d63c  acdevtools-x86_64-unknown-linux-gnu.tar.zst' \
-            | sha256sum --check --strict -
-          tar -xzf acdev-0.1.3.tar.gz --strip-components=1 -C "$install_root"
-          # This release's CLI expects libexec/acdev, not the newer libexec/acde.
-          tar --zstd -xf acdevrt-x86_64-unknown-linux-gnu.tar.zst -C "$install_root/libexec"
-          tar -xzf acdev-guest-0.1.3.tar.gz -C "$install_root/libexec"
-          tar --zstd -xf acdevtools-x86_64-unknown-linux-gnu.tar.zst -C "$install_root/libexec"
-          test -x "$install_root/bin/acdev"
-          test -x "$install_root/libexec/acdev"
-          echo "$install_root/bin" >> "$GITHUB_PATH"
+          test "$ACDEV_VERSION" = 2.0.3
+          test "$(uname -sm)" = "Linux x86_64"
+          curl -fsSL --retry 3 https://dl.0x00.community/agentcomputer/acdev/install.sh -o "$RUNNER_TEMP/install-acdev.sh"
+          ACDEV_INSTALL="$RUNNER_TEMP/acdev" sh "$RUNNER_TEMP/install-acdev.sh" --version "$ACDEV_VERSION" --no-modify-path
+          echo "$RUNNER_TEMP/acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
       - run: npm ci --prefix backend/strapi-app
       - run: bun install --frozen-lockfile

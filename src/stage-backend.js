@@ -3,8 +3,8 @@ import { createRequire } from 'node:module'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// acdev 0.1.3 accepts but does not copy backend.files. Keep the declaration as
-// the single source of truth until that support arrives in the official CLI.
+// acdev 2.0.3's native builder rejects backends. The project builder uses this
+// declaration as the single source of truth for the runtime package contents.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const config = JSON.parse(readFileSync(resolve(root, 'acde.config.jsonc'), 'utf8'))
 const output = resolve(root, '.acde')
@@ -42,4 +42,4 @@ writeFileSync(adminIndex, readFileSync(adminIndex, 'utf8').replace('<head>', '<h
 cpSync(resolve(output, 'src/runtime/admin-entry.js'), resolve(adminBuild, 'dopame-entry.js'))
 rmSync(adminAssets, { recursive: true, force: true })
 cpSync(adminBuild, adminAssets, { recursive: true, verbatimSymlinks: true })
-console.info(`Staged ${config.backend.files.length} backend.files entries (acdev 0.1.3 compatibility)`)
+console.info(`Staged ${config.backend.files.length} backend.files entries (acdev 2.0.3 runtime package)`)
