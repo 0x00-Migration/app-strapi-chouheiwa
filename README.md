@@ -46,7 +46,7 @@ acdev runtime app .acde
 
 开发与语义验收使用 `bun run start`（启动现有包）或 `bun run dev`（先构建）。另一个终端执行 `bun run ui snapshot`、`bun run ui query`、`bun run ui act`、`bun run ui choose`，结束用 `bun run ui quit`。它们连接官方运行时的 ACDE_DEV 私有 socket，补齐 CLI 封装缺口；协议、ref 和标准输入用法见 [06](patches/06-runtime-driver.md)。官方 `acdev doctor` 未实现，诊断入口为 `acdev runtime doctor`。
 
-[CI](.github/workflows/check.yml) 固定上述工具链及 action SHA，通过官方安装脚本安装 2.0.3 并验证发布归档 SHA-256，执行 npm ci、Bun frozen install、check、完整 build，最后上传 `.acde/`。SDK 使用官方 2.0.3 tarball 和 Bun 锁文件；CLI 仍会提示建议使用本地 `.acde-sdk`，这是路径形式提示，版本匹配且 check 通过。
+[CI](.github/workflows/check.yml) 固定上述工具链及 action SHA，按官方发布工作流安装 GStreamer、PipeWire、GLib 和 Fontconfig 运行库，通过官方安装脚本安装 2.0.3 并验证发布归档 SHA-256，执行 npm ci、Bun frozen install、check、完整 build，最后上传 `.acde/`。SDK 使用官方 2.0.3 tarball 和 Bun 锁文件；CLI 仍会提示建议使用本地 `.acde-sdk`，这是路径形式提示，版本匹配且 check 通过。
 
 ## 服务
 

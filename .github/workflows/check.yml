@@ -32,6 +32,12 @@ jobs:
           package-manager-cache: false
       - name: Match the verified npm lockfile resolver
         run: npm install --global npm@11.19.0
+      - name: Install official runtime Linux shared libraries
+        # Same runtime library list as acdev v2.0.3's release.yaml publish job.
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 \
+            libpipewire-0.3-0t64 libglib2.0-0t64 libfontconfig1
       - name: Install official acdev 2.0.3 with SHA-256 verification
         run: |
           set -euo pipefail
@@ -39,6 +45,11 @@ jobs:
           test "$(uname -sm)" = "Linux x86_64"
           curl -fsSL --retry 3 https://dl.0x00.community/agentcomputer/acdev/install.sh -o "$RUNNER_TEMP/install-acdev.sh"
           ACDEV_INSTALL="$RUNNER_TEMP/acdev" sh "$RUNNER_TEMP/install-acdev.sh" --version "$ACDEV_VERSION" --no-modify-path
+          ldd "$RUNNER_TEMP/acdev/current/libexec/acde" > "$RUNNER_TEMP/acdev-libraries.txt"
+          if grep -q 'not found' "$RUNNER_TEMP/acdev-libraries.txt"; then
+            cat "$RUNNER_TEMP/acdev-libraries.txt"
+            exit 1
+          fi
           echo "$RUNNER_TEMP/acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
       - run: npm ci --prefix backend/strapi-app
