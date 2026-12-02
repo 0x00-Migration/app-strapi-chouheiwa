@@ -1,0 +1,16 @@
+{
+  "name": "better-sqlite3",
+  "version": "12.4.1",
+  "description": "bun:sqlite-backed compatibility shim for better-sqlite3, covering the Knex 3.3.0 better-sqlite3 dialect call surface. Loads no native addon.",
+  "main": "index.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "keywords": [
+    "sqlite",
+    "bun",
+    "bun:sqlite",
+    "better-sqlite3",
+    "knex",
+    "compat"
+  ]
+}

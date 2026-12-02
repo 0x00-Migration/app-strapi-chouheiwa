@@ -1,2 +1,24 @@
 node_modules/
 .acde/
+.acdev/
+
+# Local secrets and runtime data (never part of the review source).
+.env
+.env.*
+!.env.example
+.strapi-updater.json
+.cache/
+.tmp/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.sock
+*.log
+/data/
+/runtime-data/
+/evidence/
+/evidence-*/
+/acceptance-data/

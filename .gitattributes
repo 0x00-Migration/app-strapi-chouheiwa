@@ -1,0 +1,2 @@
+# Preserve the upstream license byte-for-byte, including its space-only lines.
+/LICENSE -whitespace

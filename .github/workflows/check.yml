@@ -29,9 +29,10 @@ jobs:
           curl -fsSL https://pkgs.dopame.ai/acdev/install.sh | sh -s -- --version "$ACDEV_VERSION" --no-modify-path
           echo "$HOME/.acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
+      - run: npm ci --prefix backend/strapi-app
       - run: bun install --frozen-lockfile
-      - run: acdev check --platform linux
-      - run: acdev build
+      - run: bun run check
+      - run: bun run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ github.sha }}

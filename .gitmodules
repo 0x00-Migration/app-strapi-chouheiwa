@@ -1,0 +1,3 @@
+[submodule "upstream/strapi"]
+	path = upstream/strapi
+	url = https://github.com/strapi/strapi.git

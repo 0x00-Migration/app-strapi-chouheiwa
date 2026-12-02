@@ -1,10 +1,11 @@
 {
-  "name": "my-app",
+  "name": "strapi-dopameos",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "acdev dev",
-    "build": "acdev build",
+    "dev": "bun run build && acdev dev .acde",
+    "build": "node src/prepare-package.js && acdev build && node src/stage-backend.js",
+    "prepare:backend": "node src/prepare-package.js",
     "check": "acdev check"
   },
   "devDependencies": {
