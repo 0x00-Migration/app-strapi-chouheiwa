@@ -40,6 +40,8 @@ acdev dev .acde
 
 [CI](.github/workflows/check.yml) 固定 Node.js 24.21.0 与 npm 11.19.0，以匹配本地锁文件解析行为；runner 默认工具链曾把可选 date-fns peer 判为锁文件缺项，因此不依赖 runner 的默认 npm。CI 保留原有 acdev 0.1.3、Bun setup 配置和固定 action SHA，顺序执行上述 npm 安装、Bun 锁文件安装、check 和完整 build，并上传 `.acde/` 到该次运行的 Artifacts。现有 setup-bun 未额外固定 bun-version；本次不改变它的版本选择行为。
 
+已通过的[公开 CI 运行](https://github.com/0x00-Migration/app-strapi-chouheiwa/actions/runs/46924452746)及其[构建产物 Artifact](https://github.com/0x00-Migration/app-strapi-chouheiwa/actions/runs/46924452746/artifacts/15629238261)可供查看。Artifact 仅包含构建产物，不包含验收截图或本机验收记录；下载可能需要登录 GitHub。
+
 ## 服务
 
 - 随包：Strapi 5.64.0 及其同版 Documentation、Users & Permissions 等依赖，通过 Bun 运行；SQLite 来自该 Bun 运行时的 `bun:sqlite`，无独立数据库守护进程，也不额外固定一个 SQLite 服务版本。
@@ -52,15 +54,15 @@ acdev dev .acde
 
 以下是 2026-12-03 最终包真实 UI 验收的复现步骤，使用全新的隔离应用数据，避免在已有内容库中混入测试模型。已完成 npm ci、bun run check、bun run build，并在全新 XDG_DATA_HOME / ACDE_STORAGE 下执行 acdev headless 验收，五项均为 PASS。
 
-1. **首次管理员注册**：启动包，在首次注册页填写管理员信息并提交 → 进入已登录的 Strapi Home。证据：`01-home.png`、`01-home.txt`。
-2. **内容模型创建**：进入 Content-Type Builder，新建集合类型 `migrationcheck`，依次添加 `title`（Text）、`body`（Rich Text / Markdown）、`cover`（Single media），保存 → 模型出现，真实 cluster reload 后页面恢复且三字段保留。证据：`06-schema.png`、`02-after-reload.txt`。
-3. **内容和媒体**：Content Manager 新建 title 为 `MC-V1`、body 为 `Version 1 body` 的记录，通过文件选择器上传 PNG 至 cover，保存并发布；另建 `MC-DRAFT` 只保存 → 列表同时显示已发布和草稿，媒体关联存在。证据：`03-published-and-draft.png`、`03-upload.txt`。
-4. **权限和 API 文档**：Settings → Users & Permissions → Roles → Public，只启用 `migrationcheck.find` 并保存；Documentation 打开 Swagger，展开 `GET /migrationchecks`，点击 Try it out → Execute → HTTP 200，仅返回 MC-V1，草稿不出现。证据：`04-public-find-only.png`、`04-get-v1.png`、`04-get-v1-dom.txt`。入口适配已修复侧栏零高度布局；通过 inspect 找到 Roles 链接并用 act click 进入，禁止用 location.assign 绕过导航。最终验收通过直接点击进入 Roles，打开模型对话框后控制台无 DialogTitle 错误。
-5. **草稿与发布隔离**：将已发布记录改为 `MC-V2` / `Version 2 body`，只 Save → Admin 显示 Modified，Swagger 再次 Execute 仍读到 MC-V1；再 Publish → API 返回 MC-V2，MC-DRAFT 仍不出现。证据：`05-modified.png`、`05-get-modified-dom.txt`、`05-get-published-dom.txt`。
+1. **首次管理员注册**：启动包，在首次注册页填写管理员信息并提交 → 进入已登录的 Strapi Home。
+2. **内容模型创建**：进入 Content-Type Builder，新建集合类型 `migrationcheck`，依次添加 `title`（Text）、`body`（Rich Text / Markdown）、`cover`（Single media），保存 → 模型出现，真实 cluster reload 后页面恢复且三字段保留。
+3. **内容和媒体**：Content Manager 新建 title 为 `MC-V1`、body 为 `Version 1 body` 的记录，通过文件选择器上传 PNG 至 cover，保存并发布；另建 `MC-DRAFT` 只保存 → 列表同时显示已发布和草稿，媒体关联存在。
+4. **权限和 API 文档**：Settings → Users & Permissions → Roles → Public，只启用 `migrationcheck.find` 并保存；Documentation 打开 Swagger，展开 `GET /migrationchecks`，点击 Try it out → Execute → HTTP 200，仅返回 MC-V1，草稿不出现。入口适配已修复侧栏零高度布局；通过 inspect 找到 Roles 链接并用 act click 进入，禁止用 location.assign 绕过导航。最终验收通过直接点击进入 Roles，打开模型对话框后控制台无 DialogTitle 错误。
+5. **草稿与发布隔离**：将已发布记录改为 `MC-V2` / `Version 2 body`，只 Save → Admin 显示 Modified，Swagger 再次 Execute 仍读到 MC-V1；再 Publish → API 返回 MC-V2，MC-DRAFT 仍不出现。
 
-另已执行完整停止与重启（Swagger 返回 Admin 也通过停止/重启完成，没有使用脚本跳转）：重新登录后仍看到 V2、草稿和 96×96 PNG；最终清理检查无剩余 worker、session 进程和 socket，隔离测试数据已移除；密钥文件只比较 inode、mtime、大小和权限，重启前后相同，未读取内容。证据：`06-persisted-list.png`、`06-persisted-v2.txt`、`99-final-process-socket-check.json`。
+重启持久化验证也已 PASS。复现时完整停止并重启应用，再次登录 → 管理员、模型、V2、草稿与已上传 PNG 均保留；测试结束后停止应用，确认无残留 worker 或 socket，再清理本次隔离数据。
 
-本次最终审核证据保存在 `/home/chouheiwa/.orca/bots/dopameos/.kimi-code/evidence-57/`；此前 Item #56 记录仅作历史参考，汇总为 `08-results.json`。这些文件未打包或入库；上述文件名供审核者在该证据集内定位，不是仓库相对链接。已记录的非阻断现象包括上游 React Router、useRBAC 和 styled-components 警告、可选 preview/AI localization 端点 404 和外部 GitHub release 请求 CORS 错误。
+已记录的非阻断现象包括上游 React Router、useRBAC 和 styled-components 警告、可选 preview/AI localization 端点 404 和外部 GitHub release 请求 CORS 错误。
 
 ## 新功能
 
@@ -68,7 +70,7 @@ acdev dev .acde
 
 ## 总管
 
-**总管能操作（UI 证据）**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用 inspect / act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
+**总管能操作（UI 验收）**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用 inspect / act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
 
 本迁移的入口脚本解决 window.event、路由、侧栏布局与对话框标签问题；其余名字和角色主要由上游 Admin 提供。
 
@@ -76,4 +78,4 @@ acdev dev .acde
 
 ## AI 工具
 
-使用了 **Qoder 国际版、Codex、Kimi K3.1 Pro High**，辅助迁移实现、排查兼容问题、验证和整理交付文档。已完成与未完成范围以源码和验收证据为准。
+使用了 **Qoder 国际版、Codex、Kimi K3.1 Pro High**，辅助迁移实现、排查兼容问题、验证和整理交付文档。已完成范围见源码及上述验收结论，计划中的能力不计为已实现。
