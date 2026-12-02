@@ -38,7 +38,7 @@ acdev dev .acde
 
 最终包位于 `.acde/`，既有构建约 **815 MB**，大小随依赖和产物变化。`bun run dev` 会先完整构建再启动；已有包可直接执行上述 `acdev dev .acde`。不要将 `.acde/`、node_modules、密钥或数据库提交到源码仓库。
 
-[CI](.github/workflows/check.yml) 固定 Node.js 24.21.0 与 npm 11.19.0，以匹配本地锁文件解析行为；runner 默认工具链曾把可选 date-fns peer 判为锁文件缺项，因此不依赖 runner 的默认 npm。CI 保留原有 acdev 0.1.3、Bun setup 配置和固定 action SHA，顺序执行上述 npm 安装、Bun 锁文件安装、check 和完整 build，并上传 `.acde/` 到该次运行的 Artifacts。现有 setup-bun 未额外固定 bun-version；本次不改变它的版本选择行为。
+[CI](.github/workflows/check.yml) 固定 Bun 1.4.5、Node.js 24.21.0 与 npm 11.19.0，以匹配本地验证的工具链；runner 默认 npm 曾把可选 date-fns peer 判为锁文件缺项。CI 保留 acdev 0.1.3 和固定 action SHA，直接下载官方 0.1.3 发布包并验证固定的 SHA-256，再按该版目录结构安装，避免通用安装脚本更新后与旧版运行时文件名不兼容。随后顺序执行上述 npm 安装、Bun 锁文件安装、check 和完整 build，并上传 `.acde/` 到该次运行的 Artifacts。
 
 已通过的[公开 CI 运行](https://github.com/0x00-Migration/app-strapi-chouheiwa/actions/runs/46924452746)及其[构建产物 Artifact](https://github.com/0x00-Migration/app-strapi-chouheiwa/actions/runs/46924452746/artifacts/15629238261)可供查看。Artifact 仅包含构建产物，不包含验收截图或本机验收记录；下载可能需要登录 GitHub。
 
