@@ -1,5 +1,12 @@
 'use strict';
 
+// The Node preparation pass keeps the npm-installed native driver beside this
+// shim as better-sqlite3-native; only the shipped Bun backend uses bun:sqlite.
+if (typeof Bun === 'undefined') {
+	module.exports = require('better-sqlite3-native');
+	return;
+}
+
 const { Database: BunDatabase } = require('bun:sqlite');
 
 const kDb = Symbol('db');

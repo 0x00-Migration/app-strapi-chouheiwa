@@ -3,15 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run build && node src/dev.js",
-    "start": "node src/dev.js",
-    "ui": "node src/drive.js",
-    "build": "node src/prepare-package.js && bun src/build-package.js && acdev check .acde",
+    "dev": "node src/prepare-package.js && acdev dev",
+    "build": "node src/prepare-package.js && acdev build && acdev check .acde",
     "prepare:backend": "node src/prepare-package.js",
     "check": "node src/prepare-package.js && acdev check"
   },
   "devDependencies": {
-    "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.4/acde-api-2.0.4.tar.gz"
+    "@acde/api": "file:./.acde-sdk"
   },
   "packageManager": "bun@1.4.5"
 }

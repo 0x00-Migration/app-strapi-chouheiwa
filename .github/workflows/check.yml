@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ACDEV_VERSION: 2.0.4
+  ACDEV_VERSION: 1.2.3
 
 jobs:
   check:
@@ -33,19 +33,33 @@ jobs:
       - name: Match the verified npm lockfile resolver
         run: npm install --global npm@11.19.0
       - name: Install official runtime Linux shared libraries
-        # Same runtime library list as acdev v2.0.4's release.yaml publish job.
+        # Same runtime library family as acdev v1.2.3's scripts/release/linux-ci-deps.sh.
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 \
             libpipewire-0.3-0t64 libglib2.0-0t64 libfontconfig1
-      - name: Install official acdev 2.0.4 with SHA-256 verification
+      - name: Install official acdev 1.2.3 with SHA-256 verification
+        # The current install.sh does not recognize the 1.2.3 runtime file name
+        # (libexec/acdev), so lay out the official archives as the 1.2.3 launcher
+        # expects: CLI tree at versions/<v>, runtime and tools in libexec.
         run: |
           set -euo pipefail
-          test "$ACDEV_VERSION" = 2.0.4
+          test "$ACDEV_VERSION" = 1.2.3
           test "$(uname -sm)" = "Linux x86_64"
-          curl -fsSL --retry 3 https://dl.0x00.community/agentcomputer/acdev/install.sh -o "$RUNNER_TEMP/install-acdev.sh"
-          ACDEV_INSTALL="$RUNNER_TEMP/acdev" sh "$RUNNER_TEMP/install-acdev.sh" --version "$ACDEV_VERSION" --no-modify-path
-          ldd "$RUNNER_TEMP/acdev/current/libexec/acde" > "$RUNNER_TEMP/acdev-libraries.txt"
+          base="https://dl.0x00.community/agentcomputer/acdev/$ACDEV_VERSION"
+          curl -fsSL --retry 3 "$base/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
+          for archive in "acdev-$ACDEV_VERSION.tar.gz" "acdevrt-x86_64-unknown-linux-gnu.tar.zst" "acdevtools-x86_64-unknown-linux-gnu.tar.zst"; do
+            curl -fsSL --retry 3 "$base/$archive" -o "$RUNNER_TEMP/$archive"
+            (cd "$RUNNER_TEMP" && grep "  $archive\$" SHA256SUMS | sha256sum -c -)
+          done
+          prefix="$RUNNER_TEMP/acdev/versions/$ACDEV_VERSION"
+          mkdir -p "$prefix/libexec"
+          tar xzf "$RUNNER_TEMP/acdev-$ACDEV_VERSION.tar.gz" --strip-components=1 -C "$prefix"
+          tar --zstd -xf "$RUNNER_TEMP/acdevrt-x86_64-unknown-linux-gnu.tar.zst" -C "$prefix/libexec"
+          tar --zstd -xf "$RUNNER_TEMP/acdevtools-x86_64-unknown-linux-gnu.tar.zst" -C "$prefix/libexec"
+          ln -sfn "versions/$ACDEV_VERSION" "$RUNNER_TEMP/acdev/current"
+          ln -sfn current/bin "$RUNNER_TEMP/acdev/bin"
+          ldd "$prefix/libexec/acdev" > "$RUNNER_TEMP/acdev-libraries.txt"
           if grep -q 'not found' "$RUNNER_TEMP/acdev-libraries.txt"; then
             cat "$RUNNER_TEMP/acdev-libraries.txt"
             exit 1
@@ -53,6 +67,8 @@ jobs:
           echo "$RUNNER_TEMP/acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
       - run: npm ci --prefix backend/strapi-app
+      - name: Copy the official 1.2.3 SDK into the project
+        run: acdev sdk update
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run build

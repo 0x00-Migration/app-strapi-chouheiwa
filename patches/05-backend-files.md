@@ -1,11 +1,9 @@
-# backend.files staging
+# backend.files 与原生打包
 
-实现：[src/prepare-package.js](../src/prepare-package.js)、[src/build-package.js](../src/build-package.js)、[src/stage-backend.js](../src/stage-backend.js)、[acde.config.jsonc](../acde.config.jsonc)。
+实现：[src/prepare-package.js](../src/prepare-package.js)、[acde.config.jsonc](../acde.config.jsonc)。
 
-acdev 2.0.4 原生 CLI 的 [build.mjs](https://github.com/0x00-Community/acdev/blob/v2.0.4/scripts/cli/build.mjs#L76) 拒绝配置了 backend 的项目，但同版运行时仍实现 app manifest 的 backend.entry、port、runtime 和私有 socket 生命周期。根 `bun run build` 先构建 Admin 并在隔离临时项目生成官方 Documentation 规范与 Swagger HTML，再由项目构建器使用 Bun 打包后端并生成官方 manifest，执行 staging，最后通过 `acdev check .acde` 校验最终包。
+acdev 1.2.3 原生 `acdev build` 直接支持应用后端：用 Bun 打包 backend.entry、生成官方 manifest、在后端入口旁生成官方 `acde-listen.js` preload，并按 backend.files 清单原样复制资源。2.0.4 时代的手写 manifest 构建器（src/build-package.js）与包内 staging（src/stage-backend.js）已移除；vendor 的 2.0.3/2.0.4 preload 源码一并移除，preload 完全由官方 CLI 生成。官方 tag v1.2.3 对应提交 `a232e29dee61f971d0408ff337aef6436e86ed31`；生成的 preload 为 AGPL-3.0-only，官方许可证与说明经 [vendor/acdev-1.2.3](../vendor/acdev-1.2.3/README.md) 随包分发。
 
-运行时要求后端入口旁存在 acde-listen.js。其来源是 [vendor/acdev-2.0.4](../vendor/acdev-2.0.4/README.md) 中固定提交的三份官方原始文件，构建时重新打包；没有使用旧版生成文件或旧版运行时。这些官方源码单独保留 AGPL-3.0-only 许可证。
+由于原生构建器不做包内改写，两项适配前移到 prepare 阶段：SQLite 兼容包安装进源 node_modules（见 [01](01-bun-sqlite.md)），Admin 入口脚本与 action handlers 注入生成的 Admin build（见 [04](04-admin-entry.md)）。`bun run build` = prepare → `acdev build` → `acdev check .acde`；`bun run dev` = prepare → 官方 `acdev dev`（同一原生构建，另加热重载与会话注册）。
 
-staging 以 backend.files 为清单复制配置、种子源码、依赖、Admin build、兼容包和入口文件；检查路径位于项目内部且文件存在。随后替换包内 SQLite 驱动、校验 Knex 解析、准备本地 Admin 静态资源。构建临时项目在 finally 中销毁，避免依赖现有开发数据库。
-
-`src/stage-backend.js` 是本版本交付的必要步骤，CI 和本地都必须通过 `bun run build` 执行。未来 CLI 支持后端与 backend.files 后，需核对等价打包结果再移除此步骤。
+backend.files 仍声明配置、种子源码、依赖、Admin build 与入口文件；构建器警告后端体积（约 562 MB，主要来自 Strapi node_modules），这是随包完整 Strapi 的已知代价。构建临时项目在 finally 中销毁，避免依赖现有开发数据库。

@@ -10,8 +10,7 @@
 | [02 可写项目](02-writable-project.md) | 将模型、上传、密钥和数据库移到应用数据目录 |
 | [03 进程与通信](03-cluster-socket.md) | 保留 Strapi 重载流程，避免 cluster 共享监听句柄 |
 | [04 Admin 入口](04-admin-entry.md) | 规范入口路径、适配 window.event、随包提供 Admin 资源 |
-| [05 文件 staging](05-backend-files.md) | 生成 2.0.3 官方运行时包并复制 backend.files |
-
-| [06 运行时驱动](06-runtime-driver.md) | 使用官方 2.0.3 私有调试协议进行语义验收 |
+| [05 原生打包](05-backend-files.md) | acdev 1.2.3 原生 build 生成官方运行时包并复制 backend.files |
+| [06 官方验收入口](06-runtime-driver.md) | 使用官方 1.2.3 dev / inspect / act / query / choose / action 命令 |
 
 这些说明对应当前源码；五项 UI 验收及其限制见 [README](../README.md)。

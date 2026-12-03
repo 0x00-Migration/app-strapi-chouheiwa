@@ -22,3 +22,5 @@ node_modules/
 /evidence/
 /evidence-*/
 /acceptance-data/
+.acde-sdk/
+/public/

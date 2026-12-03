@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url'
 import { prepareProject } from './runtime/project.js'
 import { installSocketAdapter } from './runtime/socket.js'
 
-// Source src/server.js and bundled backend/server.js are each one level below
-// the package root. Strapi stays external for its filesystem-based loaders.
+// In the source tree and in the 1.2.3 native package (backend/src/server.js,
+// with backend.files keeping their relative paths) the seed strapi-app sits at
+// bundleRoot/backend/strapi-app. Strapi stays external for its filesystem loaders.
 const bundleRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const mode = process.argv[2]
 process.env.NODE_ENV = 'development'

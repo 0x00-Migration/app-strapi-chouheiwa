@@ -9,9 +9,8 @@
     "entry": "src/server.js",
     "port": 1337,
     "files": [
-      "compat/better-sqlite3",
-      "src/runtime/admin-entry.js",
-      "src/actions",
+      "vendor/acdev-1.2.3/LICENSE",
+      "vendor/acdev-1.2.3/README.md",
       "backend/strapi-app/package.json",
       "backend/strapi-app/config",
       "backend/strapi-app/src",
