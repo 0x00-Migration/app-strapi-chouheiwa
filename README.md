@@ -40,6 +40,8 @@ bun run build
 acdev runtime app .acde
 ```
 
+`bun run check` 先生成 Admin 和文档产物，因为 2.0.3 会检查 backend.files 中的生成目录是否存在，干净检出不能跳过这一步。
+
 2.0.3 的原生 CLI 只打包静态应用，但同版运行时支持 manifest 中的应用后端。`bun run build` 构建 Admin、在隔离临时项目中生成官方 Documentation 与 Swagger，再通过 [src/build-package.js](src/build-package.js) 使用 Bun 打包后端、生成官方 manifest、执行 backend.files staging，最后运行 `acdev check .acde`。直接执行 `acdev build` 会拒绝 backend 配置，必须使用项目构建命令。详见 [05](patches/05-backend-files.md)。
 
 后端 preload 从固定 v2.0.3 提交的[官方原始文件](vendor/acdev-2.0.3/README.md)重新构建，保留其 AGPL-3.0-only 许可证；没有混用旧版 CLI、运行时或生成文件。最终包位于 `.acde/`，不要提交它、node_modules、密钥或数据库。运行时从 PATH 找到 Bun；本机及 CI 使用固定的 1.4.5。

@@ -8,7 +8,7 @@
     "ui": "node src/drive.js",
     "build": "node src/prepare-package.js && bun src/build-package.js && acdev check .acde",
     "prepare:backend": "node src/prepare-package.js",
-    "check": "acdev check"
+    "check": "node src/prepare-package.js && acdev check"
   },
   "devDependencies": {
     "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.3/acde-api-2.0.3.tar.gz"
