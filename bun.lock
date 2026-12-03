@@ -5,11 +5,11 @@
     "": {
       "name": "strapi-dopameos",
       "devDependencies": {
-        "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.3/acde-api-2.0.3.tar.gz",
+        "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.4/acde-api-2.0.4.tar.gz",
       },
     },
   },
   "packages": {
-    "@acde/api": ["@acde/api@https://dl.0x00.community/agentcomputer/acdev/2.0.3/acde-api-2.0.3.tar.gz", {}, "sha512-bDq0PrPS+R+841/0ctxtIT+rMBokNwaqzE1aIuQ7EAnepxaqeVKhB2pee+K3qeeFqhOqx6EmoDcs+vqlqua4FA=="],
+    "@acde/api": ["@acde/api@https://dl.0x00.community/agentcomputer/acdev/2.0.4/acde-api-2.0.4.tar.gz", {}, "sha512-7PmZOKpYjhidU6YsBpVVIdKrXIEo5VdagEG3UsJDGHy7vvcaLw84BIRiSjZiWNBzOXL6FBMKQqucOjopoEx/Rg=="],
   }
 }

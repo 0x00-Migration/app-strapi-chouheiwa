@@ -11,7 +11,7 @@
     "check": "node src/prepare-package.js && acdev check"
   },
   "devDependencies": {
-    "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.3/acde-api-2.0.3.tar.gz"
+    "@acde/api": "https://dl.0x00.community/agentcomputer/acdev/2.0.4/acde-api-2.0.4.tar.gz"
   },
   "packageManager": "bun@1.4.5"
 }

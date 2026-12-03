@@ -97,3 +97,14 @@ dialogObserver.observe(document.documentElement, {
   subtree: true, attributes: true,
   attributeFilter: ['role', 'aria-labelledby', 'aria-describedby'],
 })
+
+// DopameOS product actions: register the handlers declared in acde.config.jsonc
+// as soon as the document loads, so calls the runtime holds for a handler (10 s)
+// are picked up even before the Admin SPA mounts. The module is staged into the
+// admin assets beside this entry script; a missing module or declaration must
+// not break the Admin, and an unregistered action honestly answers no_handler.
+import('/admin/dopame-actions/index.js')
+  .then((module) => module.registerStrapiActions())
+  .catch((error) => {
+    console.error('[dopame] action handlers not registered:', error?.message ?? error)
+  })

@@ -11,6 +11,7 @@
     "files": [
       "compat/better-sqlite3",
       "src/runtime/admin-entry.js",
+      "src/actions",
       "backend/strapi-app/package.json",
       "backend/strapi-app/config",
       "backend/strapi-app/src",
@@ -27,5 +28,196 @@
   "optional": [],
   "services": [],
   "requests": [],
-  "schemes": []
+  "schemes": [],
+  "actions": [
+    {
+      "name": "create_collection_type",
+      "description": "Create a Strapi collection type through the Content-Type Builder with text, richtext and media fields only (media restricted to images), then wait for the automatic server restart and report progress. Requires a logged-in admin session allowed to use the Content-Type Builder. Example fields: title=text, body=richtext, cover=single media.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["displayName", "fields"],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Human-readable model name, e.g. Article."
+          },
+          "singularName": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "Kebab-case API singular name; derived from displayName when omitted."
+          },
+          "pluralName": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "Kebab-case API plural name; defaults to singularName + s."
+          },
+          "fields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "type"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$",
+                  "description": "Field name; reserved Strapi fields (id, documentId, timestamps, ...) are rejected."
+                },
+                "type": {
+                  "enum": ["text", "richtext", "media"],
+                  "description": "text = short string, richtext = markdown rich text, media = image files."
+                },
+                "required": { "type": "boolean" },
+                "multiple": {
+                  "type": "boolean",
+                  "description": "Media only: false (default) = single file, true = multiple files."
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["uid", "restarted"],
+        "properties": {
+          "uid": { "type": "string", "description": "Created content-type UID, api::<singular>.<singular>." },
+          "displayName": { "type": "string" },
+          "singularName": { "type": "string" },
+          "pluralName": { "type": "string" },
+          "draftAndPublish": { "type": "boolean" },
+          "fields": { "type": "array", "items": { "type": "object" } },
+          "restarted": { "type": "boolean", "description": "True only after the reloaded server lists the new model." }
+        }
+      },
+      "annotations": { "toolRisk": "risky" },
+      "longRunning": true
+    },
+    {
+      "name": "save_entry",
+      "description": "Create a draft entry of a collection type, or update the draft of an existing documentId, and optionally publish it. An optional cover image is given as {name, dataBase64} (PNG/JPEG/GIF/WebP, max 5 MiB, magic bytes and extension checked) and uploaded through the same-origin upload API; local file paths are never accepted. Requires a logged-in admin session with Content Manager permissions.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["collection", "data"],
+        "properties": {
+          "collection": {
+            "type": "string",
+            "pattern": "^api::[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "description": "Collection-type UID, e.g. api::article.article."
+          },
+          "documentId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,64}$",
+            "description": "Update this document's draft when given; otherwise a new entry is created."
+          },
+          "data": {
+            "type": "object",
+            "maxProperties": 50,
+            "description": "Field values keyed by schema attribute names; strings, finite numbers, booleans, null or flat arrays of those. Keys must exist on the model."
+          },
+          "publish": {
+            "type": "boolean",
+            "description": "true publishes the saved draft; false (default) keeps it a draft."
+          },
+          "cover": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "dataBase64"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "Plain image file name with a png/jpg/jpeg/gif/webp extension; no paths."
+              },
+              "dataBase64": {
+                "type": "string",
+                "maxLength": 7000000,
+                "description": "Strict base64 of the image bytes (no data: URL prefix)."
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["collection", "documentId", "status", "published"],
+        "properties": {
+          "collection": { "type": "string" },
+          "documentId": { "type": "string" },
+          "title": { "type": ["string", "null"] },
+          "status": { "enum": ["draft", "published"], "description": "The version this call saved." },
+          "published": { "type": "boolean", "description": "Whether a published version of the document exists." },
+          "cover": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer" },
+              "name": { "type": "string" },
+              "url": { "type": "string" },
+              "mime": { "type": "string" },
+              "size": { "type": "number" }
+            }
+          }
+        }
+      },
+      "annotations": { "toolRisk": "risky" },
+      "longRunning": true
+    },
+    {
+      "name": "get_collection_entries",
+      "description": "List entries of a collection type, read-only. Defaults to published entries only (drafts never appear on the default path); pass status=draft to list drafts explicitly. Supports safe pagination and returns items, total and the queried status. Requires a logged-in admin session with Content Manager read permission.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["collection"],
+        "properties": {
+          "collection": {
+            "type": "string",
+            "pattern": "^api::[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "description": "Collection-type UID, e.g. api::article.article."
+          },
+          "status": {
+            "enum": ["published", "draft"],
+            "description": "published (default) or draft."
+          },
+          "page": { "type": "integer", "minimum": 1, "maximum": 10000 },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["items", "total", "status"],
+        "properties": {
+          "collection": { "type": "string" },
+          "status": { "enum": ["published", "draft"] },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": { "type": ["string", "null"] },
+                "title": { "type": ["string", "null"] },
+                "status": { "type": ["string", "null"] },
+                "publishedAt": { "type": ["string", "null"] },
+                "createdAt": { "type": ["string", "null"] },
+                "updatedAt": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "pageCount": { "type": "integer" }
+        }
+      },
+      "annotations": { "readOnly": true, "toolRisk": "readOnly" }
+    }
+  ]
 }

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// acdev 2.0.3's native builder rejects backends. The project builder uses this
+// acdev 2.0.4's native builder rejects backends. The project builder uses this
 // declaration as the single source of truth for the runtime package contents.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const config = JSON.parse(readFileSync(resolve(root, 'acde.config.jsonc'), 'utf8'))
@@ -40,6 +40,7 @@ const adminBuild = resolve(output, 'backend/strapi-app/build')
 const adminIndex = resolve(adminBuild, 'index.html')
 writeFileSync(adminIndex, readFileSync(adminIndex, 'utf8').replace('<head>', '<head>\n    <script src="/admin/dopame-entry.js"></script>'))
 cpSync(resolve(output, 'src/runtime/admin-entry.js'), resolve(adminBuild, 'dopame-entry.js'))
+cpSync(resolve(output, 'src/actions'), resolve(adminBuild, 'dopame-actions'), { recursive: true, verbatimSymlinks: true })
 rmSync(adminAssets, { recursive: true, force: true })
 cpSync(adminBuild, adminAssets, { recursive: true, verbatimSymlinks: true })
-console.info(`Staged ${config.backend.files.length} backend.files entries (acdev 2.0.3 runtime package)`)
+console.info(`Staged ${config.backend.files.length} backend.files entries (acdev 2.0.4 runtime package)`)
