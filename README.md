@@ -49,7 +49,7 @@ bun run check
 bun run build
 ```
 
-本机默认 `~/.acdev/current` 指向 `~/.acdev/versions/1.2.3`，CLI、runtime 和 SDK 均为 1.2.3。不要混用其他版本的工具链；2.0.x 的运行时后端契约与 1.2.3 不同（见 evidence-64 的 2.0.7 实测记录），本项目不以 2.0.x 为目标。
+本机默认 `~/.acdev/current` 指向 `~/.acdev/versions/1.2.3`，CLI、runtime 和 SDK 均为 1.2.3。不要混用其他版本的工具链；2.0.x 的运行时后端契约与 1.2.3 不同，本项目不以 2.0.x 为目标。
 
 已核对官方 1.2.3 归档布局及 SHA256SUMS：CLI `acdev-1.2.3.tar.gz` 为 `113b023c52e14beabc30b454eb36089bdcb7a271da359e3c2fcf5061c17dd249`，Linux x86_64 runtime `acdevrt-x86_64-unknown-linux-gnu.tar.zst` 为 `20b0490e03aba26afe5dd98297f0c5ccfa6d7d3e80cadd770e0647ae55812a88`，tools `acdevtools-x86_64-unknown-linux-gnu.tar.zst` 为 `1dd720c48457f8169f222c11c4a490f50984b39bf3bd38b82bd9906bf0c062c4`，SDK `acde-api-1.2.3.tar.gz` 为 `f06892bc555472c3d359b4d5258e825dd8bc19a6ee7ab03572fd699e12869c01`。源码固定在官方 tag v1.2.3 对应提交 `a232e29dee61f971d0408ff337aef6436e86ed31`。
 
@@ -81,7 +81,7 @@ bun run build
 4. **权限和 API 文档**：Settings → Users & Permissions → Roles → Public，只启用 `migrationcheck.find` 并保存；Documentation 打开 Swagger，展开 `GET /migrationchecks`，点击 Try it out → Execute → HTTP 200，返回 MC-V1 和此前 action 已发布的 ACTION-V2，两份独立草稿均不出现。入口适配已修复侧栏零高度布局；通过 inspect 找到 Roles 链接并用 act click 进入，禁止用 location.assign 绕过导航。最终验收通过直接点击进入 Roles，打开模型对话框后控制台无 DialogTitle 错误。
 5. **草稿与发布隔离**：将已发布记录改为 `MC-V2` / `Version 2 body`，只 Save → Admin 显示 Modified，Swagger 再次 Execute 仍读到 MC-V1；再 Publish → API 返回 MC-V2，MC-DRAFT 仍不出现。
 
-重启持久化验证也已 PASS（包括密钥文件 inode、大小、mtime 和 0600 权限不变，未读取密钥内容）。复现时以官方 `acdev stop` 完整停止并重启应用，再次登录 → 管理员、两个模型、已发布 MC-V1/ACTION-V2、草稿 MC-DRAFT 与已上传 PNG 均保留；V2 隔离在重启后的会话中完成。测试结束后停止应用，确认无残留 worker 或 socket，再清理本次隔离数据。sharp 0.35.5 在随包 Bun 1.4.5 下实测可读取元数据并缩放 PNG；后端仅监听 AF_UNIX `1337.sock`，无应用 TCP 监听。
+上述 standalone 环境的重启持久化验证也已 PASS（包括密钥文件 inode、大小、mtime 和 0600 权限不变，未读取密钥内容）。复现时以官方 `acdev stop` 完整停止并重启应用，再次登录 → 管理员、两个模型、已发布 MC-V1/ACTION-V2、草稿 MC-DRAFT 与已上传 PNG 均保留；V2 隔离在重启后的会话中完成。测试结束后停止应用，确认无残留 worker 或 socket，再清理本次隔离数据。sharp 0.35.5 在随包 Bun 1.4.5 下实测可读取元数据并缩放 PNG；后端仅监听 AF_UNIX `1337.sock`，无应用 TCP 监听。
 
 已记录的非阻断现象包括上游 React Router、useRBAC 和 styled-components 警告、可选 preview/AI localization 端点 404 和外部 GitHub release 请求 CORS 错误。
 
@@ -91,7 +91,9 @@ bun run build
 
 ## 总管
 
-**总管能操作（UI 验收）**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用运行时 snapshot（inspect）/ act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
+**当前官方 Q16–Q20 验收口径**：第三方应用独立进程导致 guest `look` 空树是平台限制，不能靠声明修复，也不作为本应用阻塞项。“总管能操作 +10”通过下述 Actions 作为 Tools 验收。以下历史 UI 结果来自 standalone；guest 已完成真实页面首次注册，Public.find 与 Swagger 仍需真实页面验证，管理员 action 查询不能替代公开 API 验收。
+
+**历史 standalone UI 回归**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用运行时 snapshot（inspect）/ act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
 
 本迁移的入口脚本解决 window.event、路由、侧栏布局与对话框标签问题；其余名字和角色主要由上游 Admin 提供。
 
@@ -103,7 +105,29 @@ bun run build
 | `save_entry` | `collection` 为 UID；`data` 为字段值；可选 `documentId` 更新已有草稿、`publish: true` 发布、`cover: {name,dataBase64}` 上传 PNG/JPEG/GIF/WebP 图片（最多 5 MiB，不接收本机路径） | `risky` / `longRunning`，可能上传文件、保存或发布内容 |
 | `get_collection_entries` | `collection`；可选 `status: "published"`（默认）或 `"draft"`，`page`、`pageSize`（最多 100）；返回条目、总数及查询状态 | `readOnly`，仍要求管理员读取权限 |
 
-真实 action 验收已覆盖模型创建及重载、PNG 上传、独立草稿、V1 发布、V2 保存隔离及再发布。负向覆盖 `auth_required`、`already_exists`、`invalid_input`、`not_found`、`no_action`、`no_handler` 和取消；通过 UI 创建并登录的 Author 管理员对三个 actions 均得到 `permission_denied`，未提升其权限。handlers 仅注册在 Admin 页面：导航到 Swagger 后调用会如实返回 `no_handler`，回到 Admin 后可再次调用。本机 standalone 调试按官方行为返回 `approved: false`（没有系统代理审批），并非绕过或伪造审批；VM / 总管审批链不在本次验收范围。
+### Actions 与核心任务的测试对照
+
+前置：正常安装包，在真实 guest 注册或登录测试管理员，并保持 Admin 页面打开。三项均在 `acde.config.jsonc` 的顶层 `actions` 数组真实声明并自动注册，不使用 eval 注册。使用独立模型 `migrationcheck`；第二轮复用第一轮数据，不删除重建。
+
+| Action / 对应任务 | 参数与测试数据 | 预期输出与业务结果 |
+| --- | --- | --- |
+| `create_collection_type` / 核心 2 | `displayName:"migrationcheck"`、`singularName:"migrationcheck"`、`pluralName:"migrationchecks"`；`fields:[{name:"title",type:"text"},{name:"body",type:"richtext"},{name:"cover",type:"media",multiple:false}]` | `ok:true`，`output.uid:"api::migrationcheck.migrationcheck"`、`draftAndPublish:true`、三个字段与`restarted:true`；真实建模并重载worker。第二轮模型仍在，重复创建返回`already_exists`，不覆盖数据。 |
+| `save_entry` / 核心 3、5 | `collection:"api::migrationcheck.migrationcheck"`；首次`data:{title:"ACTION-V1",body:"Version 1 body"}`、`publish:true`、`cover:{name:"action-cover.png",dataBase64:合成PNG的base64}`。保留返回的`documentId`，同一ID改为ACTION-V2 / Version 2 body，先`publish:false`再`publish:true`；另建ACTION-DRAFT只保存。 | 返回真实documentId与cover.id/name/url/mime，mime为image/png。V1为published；V2只保存时status为draft，published:true仅表示旧发布版存在。发布查询仍V1，草稿查询为V2；再发布后发布查询变V2，独立草稿不出现在发布查询。 |
+| `get_collection_entries` / 核心 4、5的数据可见性 | 同一collection，`status:"published"`（默认）、`page:1`、`pageSize:10`，再查`status:"draft"`。上述独立模型只有一个已发布文档和一个独立草稿。 | `output.status`匹配查询，items含真实documentId/title/status，total为文档数。published总数1且排除ACTION-DRAFT；draft总数2（包括已发布文档的草稿版本）。V2只保存时发布标题仍ACTION-V1，再发布后为ACTION-V2。此action不配置Public.find、不替代Swagger请求。 |
+
+guest测试使用官方 `acdev action strapi <name> - --session vm`，从stdin传JSON及图片base64。合成PNG采用2×2红蓝RGB图，编码真实PNG字节；不传路径或data: URL。更新参数示例：`{"collection":"api::migrationcheck.migrationcheck","documentId":"首次返回的ID","data":{"title":"ACTION-V2","body":"Version 2 body"},"publish":false}`，验证隔离后仅将publish改true再调用。
+
+负向：page=0、伪PNG、保留字段id应为`invalid_input`；对已有模型传不存在documentId应为`not_found`；未登录应为`auth_required`；真实低权限管理员应为`permission_denied`。缺失模型返回Policy Failed不能冒充真实低权限角色覆盖。
+
+2026-12-04在ISO `20261203T125313Z` 的真实guest已完成三个actions的三字段重载、PNG上传、V1/V2隔离及上述部分负向，成功结果带`untrusted:true`；总管自然语言实际发现并调用查询/保存工具，读出发布标题并创建独立草稿。但该镜像退出应用后数据目录未持久挂载，账号和业务数据丢失，该轮不算完整通过；最新评测镜像需另行复核。
+
+2026-12-04追加验证官方 latest-qcow2 `20261203T130147Z`：acdev 1.2.3 部署、tester登录和smoke通过，历史 CI 47084371426（提交 `6eccf8e31938cead92ab2a1c9d65cedb55fe10c6`）的包摘要在 guest 一致；三个actions从干净启动自动注册并完成上述PNG与V1/V2测试，总管自然语言实际依次调用建模、保存发布、查询三个工具，返回NL-V1、总数1。原厂app.operate策略按规则自动允许，并未出现人工确认。应用退出重开及重新准备数据后的VM冷启动均再次出现首次注册页，模型、条目、上传与应用密钥文件被重新初始化；应用cgroup上限仍1 GiB，尚非已确认含4 GiB评测修复的制品。此轮不计完整五项功能两遍或持久化通过，Public.find/Swagger和真实低权限管理员仍须在修复后的评测制品补验。
+
+**Item #61 当前结论**：三个 Actions 与总管自然语言调用三 Tools 均为真实 PASS；Public.find/Swagger、真实 guest 低权限角色和完整五项连续两遍未完成；4 GiB 条件及 ACDE_APP_DATA 在应用退出重开、VM 冷启动后的持久化均 FAIL。历史 standalone PASS 和 README 提交后的 CI check/build 结果 均不能代替上述 guest 验收，VM 全量 Item 不能关闭。
+
+`untrusted:true`是guest结果信任边界，不是审批否决；本地`approved:false`表示没有系统代理。原厂策略可能自动允许并审计readOnly/risky的app.operate；记录实际策略，不把无pending称为人工同意。只有真实系统确认页的允许/拒绝及副作用核对才算人工确认覆盖，不为制造弹窗修改风险声明。
+
+2026-12-03 standalone action 回归已覆盖模型创建及重载、PNG 上传、独立草稿、V1 发布、V2 保存隔离及再发布。负向覆盖 `auth_required`、`already_exists`、`invalid_input`、`not_found`、`no_action`、`no_handler` 和取消；通过 UI 创建并登录的 Author 管理员对三个 actions 均得到 `permission_denied`，未提升其权限。handlers 仅注册在 Admin 页面：导航到 Swagger 后调用会如实返回 `no_handler`，回到 Admin 后可再次调用。本机 standalone 调试按官方行为返回 `approved: false`（没有系统代理审批），并非绕过或伪造审批；该历史 standalone 记录不包含 VM / 总管审批链，guest 结果见上文单独说明。
 
 可向支持这些声明的总管提出：“创建 migrationcheck 集合，包含 title 文本、body 富文本和 cover 单张图片”“保存这篇内容为草稿，确认后再发布”“列出 migrationcheck 已发布内容”。这些是调用意图示例，不能替代真实自然语言验收记录。
 
