@@ -24,6 +24,14 @@ const deniedTypes = [
 module.exports = () => ({
   documentation: {
     enabled: true,
+    config: {
+      // The desktop webview opens Swagger in the application's window rather
+      // than a browser tab. Keep a real link back to the authenticated Admin UI.
+      externalDocs: {
+        description: 'Return to Strapi Admin',
+        url: 'http://acde.local/admin',
+      },
+    },
   },
   'users-permissions': {
     config: {

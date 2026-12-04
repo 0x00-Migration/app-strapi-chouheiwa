@@ -91,7 +91,7 @@ bun run build
 
 ## 总管
 
-**当前官方 Q16–Q20 验收口径**：第三方应用独立进程导致 guest `look` 空树是平台限制，不能靠声明修复，也不作为本应用阻塞项。“总管能操作 +10”通过下述 Actions 作为 Tools 验收。以下历史 UI 结果来自 standalone；guest 已完成真实页面首次注册，Public.find 与 Swagger 仍需真实页面验证，管理员 action 查询不能替代公开 API 验收。
+**当前官方 Q16–Q20 验收口径**：第三方应用独立进程导致 guest `look` 空树是平台限制，不能靠声明修复，也不作为本应用阻塞项。“总管能操作 +10”通过下述 Actions 作为 Tools 验收。历史语义 UI 结果来自 standalone；下述 guest 页面补验使用真实截图与官方 input，只计功能，不计页面语义分。管理员 action 查询不能替代公开 API 验收。
 
 **历史 standalone UI 回归**：既有验收通过语义树识别 navigation、link、form、textbox、button、tab 等角色和名字，包括 Content Manager、Content-Type Builder、Documentation、title、Save、Publish、draft / published。入口适配已修复侧栏零高度隐藏布局，并为对话框关联真实标题、移除无效描述引用；本次已使用运行时 snapshot（inspect）/ act / query / choose 的语义操作验证 Roles 可直接点击，且模型对话框无 DialogTitle 错误；只读 eval 仅提取 Swagger 已显示的响应及图片尺寸，不用于业务操作或导航。Markdown 编辑器仍按上游提供的 Editor 名称定位，不宣称所有控件完全满足无障碍标准。
 
@@ -123,7 +123,11 @@ guest测试使用官方 `acdev action strapi <name> - --session vm`，从stdin�
 
 2026-12-04追加验证官方 latest-qcow2 `20261203T130147Z`：acdev 1.2.3 部署、tester登录和smoke通过，历史 CI 47084371426（提交 `6eccf8e31938cead92ab2a1c9d65cedb55fe10c6`）的包摘要在 guest 一致；三个actions从干净启动自动注册并完成上述PNG与V1/V2测试，总管自然语言实际依次调用建模、保存发布、查询三个工具，返回NL-V1、总数1。原厂app.operate策略按规则自动允许，并未出现人工确认。应用退出重开及重新准备数据后的VM冷启动均再次出现首次注册页，模型、条目、上传与应用密钥文件被重新初始化；应用cgroup上限仍1 GiB，尚非已确认含4 GiB评测修复的制品。此轮不计完整五项功能两遍或持久化通过，Public.find/Swagger和真实低权限管理员仍须在修复后的评测制品补验。
 
-**Item #61 当前结论**：三个 Actions 与总管自然语言调用三 Tools 均为真实 PASS；Public.find/Swagger、真实 guest 低权限角色和完整五项连续两遍未完成；4 GiB 条件及 ACDE_APP_DATA 在应用退出重开、VM 冷启动后的持久化均 FAIL。历史 standalone PASS 和 README 提交后的 CI check/build 结果 均不能代替上述 guest 验收，VM 全量 Item 不能关闭。
+2026-12-04同一官方 qcow2 的独立 fresh overlay 已补验：真实 UI 注册管理员、创建 title/body/单图 cover、上传 PNG、保存和发布；Public 只启用 migrationcheck.find，Swagger 展开 GET、Try it out、Execute，HTTP 200 仅返回发布记录。连续两遍复用同一模型、documentId、图片和独立草稿，分别验证 V1→V2、R2-V1→R2-V2 的保存隔离与再发布，公开响应 total 始终为1。通过 UI 创建、启用并登录 Author，对真实已有模型的三个 actions 均为 permission_denied；恢复管理员后确认数据未被改动。两遍之间没有退出应用或重启 VM。
+
+Swagger 在桌面运行时替换 Admin 页面，因此在 Documentation 配置中增加真实的 **Return to Strapi Admin** 链接；已验证点击返回及三个 actions 的注册、建模、保存发布和查询回归。首次注册的临时登录在整页导航返回后需重新登录；通过标准登录页勾选 Remember me 后，后续往返保持登录，不修改会话权限或认证逻辑。
+
+**Item #61 当前结论**：三个 Actions、历史总管自然语言三 Tools、guest Public.find/Swagger、真实 Author 权限负向及同一运行会话的五项业务功能连续两遍均 PASS。严格稳定性仍未全通过：Swagger 整页导航后，原厂 acompositor 记录客户端5秒未回答 ping，并显示“没有响应”，同时页面仍能滚动、输入、Execute 且 HTTP 200；未观察到业务操作持续约10秒无响应、应用崩溃或未处理 JS 异常，不能抹去系统未响应告警。应用 cgroup 仍为1 GiB；4 GiB 条件与历史两级退出持久化仍 FAIL，本轮未重测持久化，不关闭 VM 全量 Item。
 
 `untrusted:true`是guest结果信任边界，不是审批否决；本地`approved:false`表示没有系统代理。原厂策略可能自动允许并审计readOnly/risky的app.operate；记录实际策略，不把无pending称为人工同意。只有真实系统确认页的允许/拒绝及副作用核对才算人工确认覆盖，不为制造弹窗修改风险声明。
 
