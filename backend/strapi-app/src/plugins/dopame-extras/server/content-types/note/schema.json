@@ -1,0 +1,38 @@
+{
+  "kind": "collectionType",
+  "collectionName": "dopame_notes",
+  "info": {
+    "singularName": "note",
+    "pluralName": "notes",
+    "displayName": "Note"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "contentType": {
+      "type": "string",
+      "required": true
+    },
+    "entryDocumentId": {
+      "type": "string",
+      "required": true
+    },
+    "author": {
+      "type": "integer",
+      "required": true
+    },
+    "authorName": {
+      "type": "string"
+    },
+    "body": {
+      "type": "text",
+      "required": true
+    }
+  }
+}

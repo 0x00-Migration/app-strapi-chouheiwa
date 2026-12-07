@@ -1,0 +1,43 @@
+{
+  "kind": "collectionType",
+  "collectionName": "dopame_trash",
+  "info": {
+    "singularName": "trash-item",
+    "pluralName": "trash-items",
+    "displayName": "Trash item"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "contentType": {
+      "type": "string",
+      "required": true
+    },
+    "entryDocumentId": {
+      "type": "string",
+      "required": true
+    },
+    "title": {
+      "type": "string"
+    },
+    "data": {
+      "type": "json",
+      "required": true
+    },
+    "deletedBy": {
+      "type": "integer"
+    },
+    "deletedByName": {
+      "type": "string"
+    },
+    "deletedAt": {
+      "type": "datetime"
+    }
+  }
+}

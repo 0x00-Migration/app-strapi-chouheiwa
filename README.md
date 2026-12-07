@@ -87,7 +87,46 @@ bun run build
 
 ## 新功能
 
-新增三个可调用的 actions，将上游已有的模型创建、内容保存发布及查询能力提供给运行时。SQLite 兼容层、运行目录、重载通信和入口/资源准备属于迁移适配。
+DopameOS 版新增四个上游没有的真实功能，集中在一个本地插件 `dopame-extras`（`backend/strapi-app/src/plugins/dopame-extras`，经 `config/plugins.js` 的 `resolve` 启用）。这是 Strapi 官方本地插件扩展点：Admin 构建编译其 UI，服务端按官方插件加载器装载；不修改任何上游业务 JS。插件自带 `favorite`、`trash-item`、`note` 三个内部内容类型，存于同一 SQLite 库（应用重开后保留），并对 Content Manager 隐藏（`pluginOptions.content-manager.visible=false`）。所有路由都经 `admin::isAuthenticatedAdmin`，并复用 content-manager 的 `permission-checker` 按目标模型校验读/建/改/删权限，不放宽认证、权限或发布隔离。
+
+上游缺失核对（固定提交 `a302b269`）：`packages/core` 全无 favorite/bookmark/pin 功能；上传 MCP 工具说明原文写明 “There is no undo, no trash and no recycle bin”（`packages/core/upload/server/src/mcp/register-upload-mcp-tools.ts`），文档 `delete()` 永久删除全部版本；搜索仅存在于单集合列表视图与媒体库，无跨模型搜索；条目无 notes/annotation 功能（`content-manager` 译文中唯一的 “Note:” 是表单说明）。已排除上游已有能力：条目 Duplicate/clone（`actions.clone.label`、`clone` 端点）、`strapi export` 备份、EE 审计日志/Content History、last-edited/last-published 小部件。
+
+侧栏新增 **Favorites**、**Trash**、**Search** 三个入口，首页新增 **Favorites** 小部件，编辑视图右侧新增 **Add to favorites** 与 **Notes** 按钮。按钮、输入、列表、对话框均有可读 name/role。
+
+### 1. 收藏与快速访问（Favorites）
+
+- 用途：把常用条目星标，首页小部件与 Favorites 页一键直达。
+- 入口/参数：编辑视图 “Add to favorites / Remove from favorites” 按钮；`POST /dopame-extras/favorites/toggle {uid, documentId}`；`GET /dopame-extras/favorites`、`/favorites/status`。按管理员用户隔离存储。
+- 测试数据：模型 `extracheck`（title/body/cover），条目 `FAV-1`。
+- 预期：点击后按钮变为 “Remove from favorites”，提示 “Added to favorites.”，`dopame_favorites` 出现该行；Favorites 页列出 FAV-1（Open/Remove），首页小部件显示 FAV-1；重开后仍在。无读权限者 toggle 返回 403，列表为空。
+- 复现：登录管理员 → Content Manager → extracheck → FAV-1 → Add to favorites → 侧栏 Favorites 查看 → 重开应用复核。
+
+### 2. 回收站（Trash）
+
+- 用途：删除的条目先入回收站，可恢复为草稿或永久删除，避免误删。
+- 实现：插件 `bootstrap` 注册官方 document-service 中间件，在 `api::` 集合类型 `delete` 前快照（含组件数据、关系/媒体引用）到 `dopame_trash`，再照常删除；快照失败仅告警、不阻断删除。恢复经 `toCreateData` 还原字段并以 `status:'draft'` 新建（新 documentId），不自动发布。
+- 入口/参数：侧栏 Trash 页；`GET /dopame-extras/trash`、`POST /trash/:id/restore`、`DELETE /trash/:id`。
+- 测试数据：条目 `TRASH-1`（先发布）。
+- 预期：编辑视图 More actions → Delete entry → Confirm 后，条目从内容表与公开 API 消失，`dopame_trash` 出现快照；Trash 页显示 TRASH-1（删除时间/人）；Restore 后以草稿回归（`published_at` 为空，公开 API 仍不返回），body 保留，回收站清空；Delete 永久删除后不可恢复。无建/删权限者 restore/purge 返回 403。
+- 复现：删除 TRASH-1 → Trash 页 Restore → 确认草稿且公开 API 不含 → 再删除并 Delete 永久清除。
+
+### 3. 全局内容搜索（Search）
+
+- 用途：跨所有有读权限的集合类型一次搜索条目。
+- 入口/参数：侧栏 Search 页输入框 + Search 按钮；`GET /dopame-extras/search?q=`。服务端遍历可读集合类型，对 string/text/richtext/email/uid/enumeration 字段做 `$containsi`，每类最多 5 条、合计上限 50。
+- 测试数据：`extracheck` 的 `SEARCH-ALPHA` 与 `betacheck` 的 `SEARCH-BETA`。
+- 预期：搜 “SEARCH” 返回按模型分组的两条结果，Open 直达编辑视图；无匹配显示 “No entries match …”；低权限者仅见可读模型（无权限时为空）。
+- 复现：侧栏 Search → 输入 SEARCH → Search → 查看分组结果并 Open。
+
+### 4. 条目协作备注（Notes）
+
+- 用途：给条目附加编辑备注，便于协作提醒；备注是管理员元数据，绝不进入公开内容 API。
+- 入口/参数：编辑视图 “Notes” 按钮打开 “Entry notes” 对话框；`GET/POST /dopame-extras/notes {uid, documentId, body}`、`DELETE /notes/:id`。body 限 1–2000 字符。
+- 测试数据：FAV-1 备注 “Review the cover image before publishing.”。
+- 预期：添加后提示 “Note added.”，列表显示作者与内容，`dopame_notes` 出现该行；作者可删除自己的备注（有改权限者可管理他人）；重开后仍在。无读权限者 list/add 返回 403；空/超长 body 返回 400。
+- 复现：FAV-1 → Notes → 输入备注 → Add note → 重开应用复核。
+
+三个既有 actions（`create_collection_type`、`save_entry`、`get_collection_entries`）仍是运行时工具，见下文“总管”；它们提供上游已有能力，不属于上述四个新功能。SQLite 兼容层、运行目录、重载通信和入口/资源准备属于迁移适配。
 
 ## 总管
 

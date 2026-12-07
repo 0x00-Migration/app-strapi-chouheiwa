@@ -42,6 +42,18 @@ export function prepareProject(bundleRoot, dataRoot) {
     cpSync(join(seed, name), join(target, name), { recursive: true })
     makeWritable(join(target, name))
   }
+  // Release-owned plugins (dopame-extras) ship with the package and must stay
+  // current across updates and on data dirs seeded before they existed. User
+  // schemas live in src/api and are never touched here.
+  const seedPlugins = join(seed, 'src/plugins')
+  if (existsSync(seedPlugins)) {
+    for (const name of readdirSync(seedPlugins)) {
+      const destination = join(target, 'src/plugins', name)
+      rmSync(destination, { recursive: true, force: true })
+      cpSync(join(seedPlugins, name), destination, { recursive: true })
+      makeWritable(destination)
+    }
+  }
   for (const name of ['node_modules', 'build']) {
     const destination = join(target, name)
     rmSync(destination, { recursive: true, force: true })

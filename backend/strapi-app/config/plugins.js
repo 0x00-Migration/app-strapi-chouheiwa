@@ -50,4 +50,10 @@ module.exports = () => ({
       },
     },
   },
+  // DopameOS extras: favorites, recycle bin, global search and entry notes.
+  // A local plugin (official extension point); no upstream business JS changed.
+  'dopame-extras': {
+    enabled: true,
+    resolve: './src/plugins/dopame-extras',
+  },
 });

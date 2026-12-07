@@ -1,0 +1,27 @@
+{
+  "name": "dopame-extras",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DopameOS extras for Strapi: favorites, recycle bin, global search and entry notes.",
+  "strapi": {
+    "name": "dopame-extras",
+    "displayName": "Dopame Extras",
+    "description": "Favorites, recycle bin, global content search and entry notes.",
+    "kind": "plugin"
+  },
+  "exports": {
+    "./strapi-admin": {
+      "source": "./admin/src/index.js",
+      "import": "./admin/src/index.js",
+      "require": "./admin/src/index.js",
+      "default": "./admin/src/index.js"
+    },
+    "./strapi-server": {
+      "source": "./strapi-server.js",
+      "import": "./strapi-server.js",
+      "require": "./strapi-server.js",
+      "default": "./strapi-server.js"
+    },
+    "./package.json": "./package.json"
+  }
+}
