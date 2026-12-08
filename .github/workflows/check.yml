@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ACDEV_VERSION: 1.2.3
+  ACDEV_VERSION: 1.2.3-ces.7
 
 jobs:
   check:
@@ -44,9 +44,9 @@ jobs:
         # expects: CLI tree at versions/<v>, runtime and tools in libexec.
         run: |
           set -euo pipefail
-          test "$ACDEV_VERSION" = 1.2.3
+          test "$ACDEV_VERSION" = 1.2.3-ces.7
           test "$(uname -sm)" = "Linux x86_64"
-          base="https://dl.0x00.community/agentcomputer/acdev/$ACDEV_VERSION"
+          base="https://dl.0x00.community/ces/acdev/ces-7"
           curl -fsSL --retry 3 "$base/SHA256SUMS" -o "$RUNNER_TEMP/SHA256SUMS"
           for archive in "acdev-$ACDEV_VERSION.tar.gz" "acdevrt-x86_64-unknown-linux-gnu.tar.zst" "acdevtools-x86_64-unknown-linux-gnu.tar.zst"; do
             curl -fsSL --retry 3 "$base/$archive" -o "$RUNNER_TEMP/$archive"
